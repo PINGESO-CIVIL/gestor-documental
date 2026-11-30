@@ -20,12 +20,23 @@ async function api(ruta, datos, pass = secreto.password) {
 }
 const estado = await fetch(`${base}/api/system/status`).then((r) => r.json())
 if (estado.status !== 'UP') throw Error(`SonarQube aún no está UP: ${estado.status}`)
-if (!existsSync(archivo)) {
+const acceso = await api('authentication/validate')
+if (!acceso.valid) {
+  const inicial = await api('authentication/validate', undefined, 'admin')
+  if (!inicial.valid)
+    throw Error(
+      'La credencial local no coincide con SonarQube; revisar la instancia y .secrets/sonar.json',
+    )
   await api(
     'users/change_password',
     { login: 'admin', previousPassword: 'admin', password: secreto.password },
     'admin',
   )
+  // Docker reinstalado puede tener una base nueva. Conservar la contraseña
+  // local y reemplazar únicamente el token que pertenecía a la instancia anterior.
+  delete secreto.token
+}
+if (!existsSync(archivo) || !secreto.token) {
   mkdirSync(new URL('../.secrets/', import.meta.url), { recursive: true })
   writeFileSync(archivo, JSON.stringify(secreto), { mode: 0o600 })
 }
@@ -41,6 +52,11 @@ let gate = gates.qualitygates.find((g) => g.name === 'DAS Grupo 7')
 if (!gate) gate = await api('qualitygates/create', { name: 'DAS Grupo 7' })
 const detalle = await api(`qualitygates/show?name=${encodeURIComponent('DAS Grupo 7')}`)
 for (const [metric, op, error] of [
+  ['bugs', 'GT', '0'],
+  ['vulnerabilities', 'GT', '0'],
+  ['security_hotspots_reviewed', 'LT', '100'],
+  ['duplicated_lines_density', 'GT', '2.99'],
+  ['coverage', 'LT', '60'],
   ['new_bugs', 'GT', '0'],
   ['new_vulnerabilities', 'GT', '0'],
   ['new_security_hotspots_reviewed', 'LT', '100'],
@@ -76,6 +92,14 @@ await api('settings/set', {
   key: 'sonar.qualitygate.ignoreSmallChanges',
   value: 'false',
 })
+if (secreto.token) {
+  const validacionToken = await fetch(`${base}/api/authentication/validate`, {
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${secreto.token}:`).toString('base64')}`,
+    },
+  })
+  if (!validacionToken.ok || !(await validacionToken.json()).valid) delete secreto.token
+}
 if (!secreto.token) {
   const t = await api('user_tokens/generate', {
     name: `documental-local-${Date.now()}`,

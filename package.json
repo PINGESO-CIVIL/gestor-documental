@@ -11,7 +11,7 @@
     "build": "pnpm --filter @pingeso-civil/ms-gestor-documental-ui build",
     "typecheck": "pnpm --filter @pingeso-civil/ms-gestor-documental-ui typecheck",
     "test": "pnpm --filter @pingeso-civil/ms-gestor-documental-ui test",
-    "test:api": "node scripts/go.mjs test ./...",
+    "test:api": "node scripts/go.mjs test ./cmd/... ./internal/...",
     "test:e2e:api": "node scripts/e2e.mjs",
     "test:mutacion": "node scripts/mutacion.mjs",
     "test:e2e:web": "pnpm --filter @pingeso-civil/ms-gestor-documental-ui test:e2e",
@@ -26,7 +26,7 @@
   "devDependencies": {
     "swagger-ui-dist": "catalog:",
     "oxlint": "1.75.0",
-    "prettier": "3.9.6",
+    "prettier": "3.10.1",
     "lefthook": "2.1.10"
   }
 }

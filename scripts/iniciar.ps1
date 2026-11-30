@@ -1,8 +1,7 @@
 param([switch]$Calidad)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
-$dockerDir=Join-Path $env:LOCALAPPDATA 'Programs/DockerDesktop/resources/bin'
-if(Test-Path $dockerDir){$env:PATH="$dockerDir;$env:PATH"}
+. ./scripts/activar.ps1
 if(!(Test-Path '.env')){
  $db=[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
  $sonar=[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))

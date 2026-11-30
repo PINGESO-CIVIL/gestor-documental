@@ -3,9 +3,24 @@ updates:
   - package-ecosystem: gomod
     directory: /apps/api
     schedule: { interval: weekly }
+    groups:
+      go-compatibles:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    groups:
+      vitest:
+        patterns: [vitest, '@vitest/*']
+      tailwind:
+        patterns: [tailwindcss, '@tailwindcss/*']
+      node-compatibles:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      acciones:
+        patterns: ['*']

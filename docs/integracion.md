@@ -1,25 +1,40 @@
 # Integración entre grupos
 
-## Grupo 6: proveedor de identidad pendiente
+## Grupo 6: identidad
 
-El contrato real no fue entregado. No se ha inventado ni publicado un contrato externo atribuido al grupo 6. `identidad-dev` es un fixture explícito para local y pruebas; su código no forma parte de la imagen API ni del paquete UI.
+El [contrato de identidad](../contracts/externos/README.md) describe el proveedor de Usuarios y Roles. La API verifica tokens RS256 con su JWKS, issuer `pingeso-identidad`, audience `pingeso` y un `sub` UUID. Acepta el JWT por `Authorization: Bearer` o en la cookie `sesion`.
 
-Solicitar al grupo 6: contrato OpenAPI, URL interna, JWKS, issuer, audience, nombre de cookie, algoritmos, claims de permisos y tokens de prueba. Copiar su contrato a `contracts/externos/identidad.yaml`, generar cliente Go mediante oapi-codegen v2.8.2 si sus operaciones son necesarias y revisar la adaptación de claims antes de entregar Hito 2. Validar JWKS no equivale a necesitar una llamada de introspección por cada request.
+| Identidad de prueba | Permisos                               | Acceso                                                                 |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| Operador            | `documentos:leer`, `documentos:operar` | Carga y consulta sus documentos.                                       |
+| Lector              | `documentos:leer`                      | Consulta, descarga y verifica sus documentos. La carga devuelve `403`. |
+| Usuario ajeno       | Permiso de lectura, distinto `sub`     | Consultar el documento de otro propietario devuelve `404`.             |
 
-Contrato provisional esperado del JWT:
+La API concede acceso según los permisos firmados y el propietario. En la demo local, `identidad-dev` emite los tokens de prueba.
 
-```json
-{
-  "sub": "UUID del usuario",
-  "iss": "emisor acordado",
-  "aud": "documental",
-  "exp": 1796000000,
-  "permisos": ["documentos:leer", "documentos:operar"],
-  "rol": "operador"
-}
+### Probar con Usuarios y Roles
+
+Desde PowerShell, con el entorno local preparado:
+
+```powershell
+# Solo si todavía no existe la copia local:
+git clone https://github.com/PINGESO-CIVIL/usuarios-roles.git .artifacts/usuarios-roles
+git -C .artifacts/usuarios-roles checkout --detach 2d5ecccfd0fd27415ffbd4d6dd017ed895d94fd1
+docker compose -f docker-compose.yaml -f compose.integracion.yaml up -d --build identidad-grupo6-db identidad-grupo6
+# Esperar hasta que este comando responda 200:
+(Invoke-WebRequest http://localhost:5161/.well-known/jwks.json).StatusCode
+docker compose -f docker-compose.yaml -f compose.integracion.yaml up -d --wait backend frontend
+node scripts/demo.mjs --grupo6
 ```
 
-La autorización se decide por permisos firmados, no por el rol enviado desde la interfaz. El campo rol se conserva como contexto provisional. La matriz probada está en acceso_test.go y los endpoints se prueban además en E2E. La sesión usa cookie HttpOnly, Secure y SameSite=Lax; no se guarda en almacenamiento web. Clientes de API pueden usar Bearer JWT.
+El reporte queda en `.artifacts/demo-grupo6.json`. Esa versión del proveedor emite los permisos documentales mediante `permisos_extra` en su endpoint de desarrollo. Para integrar la sesión del cliente, acuerden con el grupo 6 qué roles reciben esos permisos.
+
+Para volver a la identidad local:
+
+```powershell
+docker compose up -d --wait backend frontend
+docker compose -f docker-compose.yaml -f compose.integracion.yaml stop identidad-grupo6 identidad-grupo6-db
+```
 
 ## Grupo 5: consumidor
 
@@ -41,4 +56,4 @@ El host debe servir la API por el mismo origen y gestionar su sesión real. Para
 
 ## Auditoría
 
-Cada creación registra actor, acción, documento, timestamp y request_id en PostgreSQL. No se inventa un contrato de envío al grupo 8; la integración central requiere su contrato y acuerdo de alcance. Los logs JSON de HTTP no contienen archivos, cookies ni tokens.
+Cada creación registra actor, acción, documento, timestamp y request_id en PostgreSQL. Los logs JSON de HTTP no contienen archivos, cookies ni tokens.

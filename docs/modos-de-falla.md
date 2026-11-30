@@ -16,4 +16,4 @@
 | Datos sensibles en logs                            | Solo método, patrón de ruta, estado, duración e id de correlación | Inspección de logs E2E                                                   |
 | Cambio incompatible del contrato                   | codegen reproducible y oasdiff                                    | CI contra main y contra hito-1                                           |
 
-La evidencia de mutación se obtiene con scripts/mutacion.mjs: retira temporalmente el filtro de propietario, exige que el E2E falle y restaura la fuente en finally. Nunca se publica una imagen con esa modificación.
+La [guía de pruebas](demo.md#pruebas) muestra cómo verificar el filtro de propietario.
