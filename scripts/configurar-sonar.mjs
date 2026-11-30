@@ -52,6 +52,11 @@ let gate = gates.qualitygates.find((g) => g.name === 'DAS Grupo 7')
 if (!gate) gate = await api('qualitygates/create', { name: 'DAS Grupo 7' })
 const detalle = await api(`qualitygates/show?name=${encodeURIComponent('DAS Grupo 7')}`)
 for (const [metric, op, error] of [
+  ['bugs', 'GT', '0'],
+  ['vulnerabilities', 'GT', '0'],
+  ['security_hotspots_reviewed', 'LT', '100'],
+  ['duplicated_lines_density', 'GT', '2.99'],
+  ['coverage', 'LT', '60'],
   ['new_bugs', 'GT', '0'],
   ['new_vulnerabilities', 'GT', '0'],
   ['new_security_hotspots_reviewed', 'LT', '100'],

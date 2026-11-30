@@ -27,6 +27,9 @@ async function api(ruta) {
 }
 const claves = [
   'coverage',
+  'bugs',
+  'vulnerabilities',
+  'duplicated_lines_density',
   'new_coverage',
   'new_bugs',
   'new_vulnerabilities',
@@ -47,14 +50,27 @@ assert.equal(
 const metricas = Object.fromEntries(
   medidas.component.measures.map((m) => [m.metric, Number(m.period?.value ?? m.value)]),
 )
-for (const clave of claves)
+for (const clave of ['coverage', 'bugs', 'vulnerabilities', 'duplicated_lines_density'])
   assert(Number.isFinite(metricas[clave]), `Métrica no calculada: ${clave}`)
+const codigoNuevoCalculado = claves
+  .filter((clave) => clave.startsWith('new_'))
+  .every((clave) => Number.isFinite(metricas[clave]))
+const cumpleTotal =
+  metricas.coverage >= 60 &&
+  metricas.bugs === 0 &&
+  metricas.vulnerabilities === 0 &&
+  metricas.duplicated_lines_density < 3
+const cumpleNuevo = codigoNuevoCalculado
+  ? metricas.new_coverage >= 60 &&
+    metricas.new_bugs === 0 &&
+    metricas.new_vulnerabilities === 0 &&
+    metricas.new_duplicated_lines_density < 3
+  : null
 const aprobado =
   gate.projectStatus.status === 'OK' &&
-  metricas.new_coverage >= 60 &&
-  metricas.new_bugs === 0 &&
-  metricas.new_vulnerabilities === 0 &&
-  metricas.new_duplicated_lines_density < 3 &&
+  gate.projectStatus.conditions.length > 0 &&
+  cumpleTotal &&
+  cumpleNuevo !== false &&
   hotspots.paging.total === 0
 const reporte = {
   commit,
@@ -66,6 +82,11 @@ const reporte = {
   hotspots_pendientes: hotspots.paging.total,
   gate: gate.projectStatus,
   cumple_umbrales_DAS: aprobado,
+  codigo_nuevo_calculado: codigoNuevoCalculado,
+  cumple_umbrales_codigo_nuevo: cumpleNuevo,
+  observacion_linea_base: codigoNuevoCalculado
+    ? null
+    : 'Instancia nueva: las métricas de código nuevo aún no están calculadas. Se verifican los mismos umbrales sobre todo el código; no se atribuye la cobertura total a código nuevo.',
   alcance:
     'Análisis local independiente del CI, autorizado por el curso; adjuntar también captura del panel',
 }
@@ -73,7 +94,7 @@ mkdirSync(new URL('.artifacts/', raiz), { recursive: true })
 const nombre = `.artifacts/sonar-evidencia-${commit.slice(0, 7)}.json`
 writeFileSync(new URL(nombre, raiz), JSON.stringify(reporte, null, 2) + '\n')
 console.log(
-  `SonarQube local: cobertura nueva ${metricas.new_coverage}%; gate ${gate.projectStatus.status}; reporte ${nombre}`,
+  `SonarQube local: cobertura total ${metricas.coverage}%; cobertura nueva ${codigoNuevoCalculado ? metricas.new_coverage + '%' : 'no calculada'}; gate ${gate.projectStatus.status}; reporte ${nombre}`,
 )
 assert(
   aprobado,

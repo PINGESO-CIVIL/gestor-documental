@@ -48,3 +48,10 @@ tokens ni `.secrets/sonar.json`. No adjuntar secretos a releases o issues.
 credenciales. Rechaza un árbol con cambios pendientes o un análisis de otro
 commit y comprueba los umbrales medidos, además del estado del gate. La captura
 de pantalla del panel se conserva junto a ese JSON.
+
+Si Docker se reinstaló sin conservar los volúmenes de SonarQube, el primer
+análisis establece una nueva línea base: las métricas de código nuevo pueden
+no estar calculadas. No llamar «cobertura nueva» a la cobertura total. El gate
+comprueba además los mismos umbrales sobre todo el código, y el exportador
+registra ese alcance y la ausencia de métricas nuevas explícitamente. Un gate
+sin condiciones evaluadas no se acepta como evidencia suficiente.
