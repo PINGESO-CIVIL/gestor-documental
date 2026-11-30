@@ -34,6 +34,11 @@ La configuración de Dependabot agrupa futuras actualizaciones compatibles y
 mantiene juntos los paquetes que deben compartir versión. Los cambios mayores
 no agrupados continúan requiriendo revisión; no se activa auto-merge.
 
+Tras el traspaso, la acción comercial de Gitleaks exige licencia de organización.
+Se sustituye por la CLI oficial 8.30.1, descargada de su release y verificada con
+SHA-256. El control se mantiene: escaneo de todo el historial con redacción y
+reporte JSON, sin permitir excepciones ni omitir el paso.
+
 Los PR originales siguen abiertos mientras esta consolidación no se fusione.
 Un resultado local previo no acredita las versiones nuevas: repetir E2E,
 seguridad, imágenes y SonarQube local sobre el commit final. La evidencia debe
