@@ -5,7 +5,7 @@ import { listar, verificar } from '../src/componentes/documentos/documentos.api'
 import { cargarArchivo } from '../src/componentes/carga-documental/carga-documental.api'
 const base = 'http://documental.test'
 const server = setupServer()
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 describe('clientes del contrato', () => {

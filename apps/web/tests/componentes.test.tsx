@@ -26,7 +26,7 @@ const documento = {
   creado_en: '2026-11-23T00:00:00Z',
 }
 const server = setupServer()
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   cleanup()
   server.resetHandlers()

@@ -1,6 +1,6 @@
 # Cierre de entrega — Grupo 7
 
-Estado revisado el 27 de noviembre de 2026. El correo más reciente del curso
+Estado revisado el 29 de noviembre de 2026. El correo más reciente del curso
 trata el 4 de diciembre como fecha de referencia. Repositorio público transferido
 a `PINGESO-CIVIL/gestor-documental`. No confundir validación local, run
 remoto aprobado y entrega oficial.
@@ -21,11 +21,11 @@ remoto aprobado y entrega oficial.
 ## Antes de crear cualquier tag oficial
 
 - [ ] Revisar y fusionar el PR #15 una vez validados sus cambios.
-- [ ] Configurar `SONAR_TOKEN` y `SONAR_HOST_URL` directamente en GitHub. Debe
-      existir un servidor accesible desde el runner y compatible con el análisis.
-      La instancia local no sustituye esa configuración.
-- [ ] Comprobar `calidad`, `seguridad` e `imagen` verdes en el commit de `main`.
-      No omitir SonarQube ni bajar umbrales para convertirlo en verde.
+- [ ] Ejecutar SonarQube local sobre el commit de entrega y conservar captura,
+      resumen de métricas y SHA. El curso autorizó esta evidencia independiente;
+      ya no se exige SonarCloud ni el scan de SonarQube en GitHub Actions.
+- [ ] Comprobar `calidad`, `seguridad` e `imagen` verdes en el commit de `main`,
+      junto con la evidencia local de SonarQube. Mantener los umbrales del DAS.
 - [ ] Escanear el historial completo con Gitleaks y revisar datos confidenciales
       del cliente antes de transferir/publicar. El escaneo no sustituye esa revisión.
 - [x] Repositorio público transferido a `PINGESO-CIVIL/gestor-documental`, verificado
@@ -72,7 +72,7 @@ remoto aprobado y entrega oficial.
 | Contrato      | `contracts/openapi.yaml`, regeneración sin diferencias y oasdiff   |
 | Demo          | `.artifacts/demo-mocks.json`, `demo-real.json`, `demo-grupo6.json` |
 | Cobertura     | `apps/api/coverage.out` y `apps/web/coverage/lcov.info`            |
-| Calidad       | Proyecto SonarQube y análisis del SHA entregado                    |
+| Calidad       | Captura y métricas de SonarQube local del SHA entregado            |
 | Seguridad     | Job seguridad y artifact `evidencia-seguridad`                     |
 | Imágenes/SBOM | Job imagen y artifact `evidencia-imagenes`                         |
 | Mutación      | Run rojo esperado y `.artifacts/mutacion.log`                      |

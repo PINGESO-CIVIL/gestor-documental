@@ -104,6 +104,7 @@ node scripts/seguridad.mjs
 # Esperar SonarQube UP; configurar solo si todavía no existe el proyecto local:
 # node scripts/configurar-sonar.mjs
 pnpm sonar
+node scripts/evidencia-sonar.mjs
 ```
 
 En una máquina nueva, instalar Chromium con

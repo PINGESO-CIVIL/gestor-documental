@@ -9,7 +9,7 @@ se obtiene desde el binario instrumentado ejecutado contra PostgreSQL real.
 - Commit evaluado: PENDIENTE
 - Tag: `hito-2` (crear después de verificar main)
 - Pipeline verde: PENDIENTE
-- SonarQube y Quality Gate del commit: PENDIENTE
+- SonarQube local, captura y Quality Gate del commit: PENDIENTE
 - Asignación real de permisos y sesión del grupo 6: PENDIENTE
 - Resultado oasdiff contra hito-1: PENDIENTE
 - Run rojo esperado de mutación: PENDIENTE

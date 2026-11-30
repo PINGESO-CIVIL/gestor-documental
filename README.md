@@ -39,6 +39,10 @@ pnpm sonar
 
 Panel: <http://localhost:9000/dashboard?id=ms-gestor-documental>. El configurador cambia admin/admin por una contraseña aleatoria, crea un token limitado al proyecto y configura el Quality Gate DAS. Credenciales en `.secrets/sonar.json`, nunca en el README, Git ni el chat. La instancia usa PostgreSQL propio y volúmenes independientes.
 
+El curso autorizó el análisis local como evidencia independiente del CI. GitHub
+Actions conserva pruebas, cobertura, seguridad e imágenes, pero no exige un
+servidor SonarQube remoto ni sus secrets. Ver [evidencia SonarQube local](docs/sonarqube-local.md).
+
 El primer análisis establece una línea base; un gate inicial sin condiciones de código nuevo no demuestra cobertura del código futuro. Revisar también la cobertura total y repetir el análisis tras cada cambio. No se disminuyen umbrales ni se excluyen archivos para aprobar.
 
 ## Validación
@@ -64,7 +68,7 @@ Contrato generado y versionado en `contracts/openapi.yaml`; tipos en `apps/web/s
 ## Estado de publicación
 
 Repositorio público transferido a <https://github.com/PINGESO-CIVIL/gestor-documental>.
-La verificación de las protecciones de main, SonarQube accesible desde CI,
+La verificación de las protecciones de main,
 la asignación real de permisos de identidad y las releases oficiales siguen
 pendientes. No se han creado tags hito-* ni se presenta un pipeline remoto como
 aprobado.

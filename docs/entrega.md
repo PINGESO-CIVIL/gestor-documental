@@ -27,6 +27,10 @@ Los ayudantes configuran la protección de main y tags; verificar PR obligatorio
 aprobación y checks verdes. El historial se escaneó con Gitleaks sin hallazgos en
 la validación del commit `eac48e0`; repetir el control para el commit de entrega.
 
-SONAR_TOKEN y SONAR_HOST_URL van directamente en Secrets del repositorio. El runner de GitHub no puede acceder a localhost de este PC. SonarQube Community local no proporciona análisis nativo de PR/ramas: la instancia del curso debe soportar la modalidad requerida antes de considerar CI completo. No se omite el scan cuando faltan secrets.
+El curso autorizó entregar resultados de SonarQube local sin automatización remota.
+El scan ya no bloquea GitHub Actions. Ejecutar las pruebas instrumentadas y el
+análisis local sobre el commit entregado; adjuntar captura, métricas y SHA junto
+con el pipeline verde. Mantener el Quality Gate DAS y no reutilizar el porcentaje
+de un commit anterior. Ver [procedimiento](sonarqube-local.md).
 
 Publicar solo imágenes que pasaron el pipeline, con SHA del commit, en GHCR: api y migrate. El frontend de desarrollo se construye y escanea, pero el entregable reutilizable es el paquete npm. Adjuntar SBOM y firma Cosign v3.1.4 a la publicación. El workflow de publicación se habilita al configurar organización, permisos y repositorio; no se ha publicado nada desde esta carpeta.
