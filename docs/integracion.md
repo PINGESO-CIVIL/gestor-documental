@@ -1,44 +1,40 @@
 # Integración entre grupos
 
-## Grupo 6: contrato recibido, permisos y sesión final pendientes
+## Grupo 6: identidad
 
-El contrato real está copiado en `contracts/externos/identidad.yaml`, desde el
-repositorio <https://github.com/PINGESO-CIVIL/usuarios-roles>, commit
-`2d5ecccfd0fd27415ffbd4d6dd017ed895d94fd1`. `identidad-dev` sigue siendo un
-fixture explícito de desarrollo; no se atribuye al grupo 6.
+El [contrato de identidad](../contracts/externos/README.md) describe el proveedor de Usuarios y Roles. La API verifica tokens RS256 con su JWKS, issuer `pingeso-identidad`, audience `pingeso` y un `sub` UUID. Acepta el JWT por `Authorization: Bearer` o en la cookie `sesion`.
 
-Su implementación usa RS256, JWKS en `/.well-known/jwks.json`, issuer
-`pingeso-identidad`, audience `pingeso`, cookie `sesion` y permisos firmados.
-La API documental ya soporta esos valores mediante configuración. La prueba de
-[demo](demo.md) usa su código real; no consulta su base ni necesita introspección
-por request. No se genera un cliente CRUD de usuarios porque no consumimos esas
-operaciones: keyfunc implementa el cliente JWKS con timeout de cinco segundos.
+| Identidad de prueba | Permisos                               | Acceso                                                                 |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| Operador            | `documentos:leer`, `documentos:operar` | Carga y consulta sus documentos.                                       |
+| Lector              | `documentos:leer`                      | Consulta, descarga y verifica sus documentos. La carga devuelve `403`. |
+| Usuario ajeno       | Permiso de lectura, distinto `sub`     | Consultar el documento de otro propietario devuelve `404`.             |
 
-Claims relevantes del JWT recibido:
+La API concede acceso según los permisos firmados y el propietario. En la demo local, `identidad-dev` emite los tokens de prueba.
 
-```json
-{
-  "sub": "UUID del usuario",
-  "iss": "pingeso-identidad",
-  "aud": ["pingeso"],
-  "exp": 1796000000,
-  "permisos": ["documentos:leer", "documentos:operar"],
-  "roles": ["operador"]
-}
+### Probar con Usuarios y Roles
+
+Desde PowerShell, con el entorno local preparado:
+
+```powershell
+# Solo si todavía no existe la copia local:
+git clone https://github.com/PINGESO-CIVIL/usuarios-roles.git .artifacts/usuarios-roles
+git -C .artifacts/usuarios-roles checkout --detach 2d5ecccfd0fd27415ffbd4d6dd017ed895d94fd1
+docker compose -f docker-compose.yaml -f compose.integracion.yaml up -d --build identidad-grupo6-db identidad-grupo6
+# Esperar hasta que este comando responda 200:
+(Invoke-WebRequest http://localhost:5161/.well-known/jwks.json).StatusCode
+docker compose -f docker-compose.yaml -f compose.integracion.yaml up -d --wait backend frontend
+node scripts/demo.mjs --grupo6
 ```
 
-La autorización se decide por permisos firmados, no por roles enviados desde la
-interfaz. El arreglo `roles` no se usa para conceder acceso. La matriz está en
-acceso_test.go y los endpoints se prueban además en E2E. La sesión usa cookie
-HttpOnly, Secure y SameSite=Lax; no se guarda en almacenamiento web. Clientes de
-API pueden usar Bearer JWT.
+El reporte queda en `.artifacts/demo-grupo6.json`. Esa versión del proveedor emite los permisos documentales mediante `permisos_extra` en su endpoint de desarrollo. Para integrar la sesión del cliente, acuerden con el grupo 6 qué roles reciben esos permisos.
 
-Pendiente: acordar qué roles reales reciben `documentos:leer` y
-`documentos:operar`, las URLs del despliegue y la sesión del host cliente. Los
-roles seed del grupo 6 no tienen permisos documentales; `permisos_extra` y el
-almacenamiento en memoria de esa versión son herramientas de desarrollo, no
-evidencia de cierre productivo de Hito 2. El selector de identidad de la app
-local sigue siendo el fixture; no se presenta como un login real del grupo 6.
+Para volver a la identidad local:
+
+```powershell
+docker compose up -d --wait backend frontend
+docker compose -f docker-compose.yaml -f compose.integracion.yaml stop identidad-grupo6 identidad-grupo6-db
+```
 
 ## Grupo 5: consumidor
 
@@ -60,4 +56,4 @@ El host debe servir la API por el mismo origen y gestionar su sesión real. Para
 
 ## Auditoría
 
-Cada creación registra actor, acción, documento, timestamp y request_id en PostgreSQL. No se inventa un contrato de envío al grupo 8; la integración central requiere su contrato y acuerdo de alcance. Los logs JSON de HTTP no contienen archivos, cookies ni tokens.
+Cada creación registra actor, acción, documento, timestamp y request_id en PostgreSQL. Los logs JSON de HTTP no contienen archivos, cookies ni tokens.
