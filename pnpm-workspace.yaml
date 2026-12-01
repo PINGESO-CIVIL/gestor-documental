@@ -4,7 +4,7 @@ catalog:
   swagger-ui-dist: 5.36.0
   react: 19.2.8
   react-dom: 19.2.8
-  typescript: 6.0.3
+  typescript: 7.0.2
   vite: 8.1.6
   '@vitejs/plugin-react': 6.0.4
   tailwindcss: 4.3.5
