@@ -20,6 +20,6 @@ catalog:
   '@playwright/test': 1.62.0
   '@types/react': 19.2.14
   '@types/react-dom': 19.2.3
-  '@types/node': 22.19.15
+  '@types/node': 26.6.11
   '@testing-library/react': 16.3.3
   jsdom: 31.0.1
