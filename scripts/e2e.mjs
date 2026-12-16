@@ -15,7 +15,7 @@ const bin = fileURLToPath(
 )
 const env = {
   ...process.env,
-  GOTOOLCHAIN: 'go1.26.11',
+  GOTOOLCHAIN: 'go1.26.12',
   API_BINARY: bin,
   GOCOVERDIR: fileURLToPath(cobertura),
   API_COVER_DIR: fileURLToPath(cobertura),

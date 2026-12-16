@@ -44,7 +44,7 @@ if (process.platform === 'win32' && process.argv[2] === 'test') {
 const r = spawnSync('go', process.argv.slice(2), {
   cwd: new URL('../apps/api/', import.meta.url),
   stdio: 'inherit',
-  env: { ...process.env, GOTOOLCHAIN: 'go1.26.11' },
+  env: { ...process.env, GOTOOLCHAIN: 'go1.26.12' },
 })
 if (r.error) throw r.error
 process.exit(r.status ?? 1)
