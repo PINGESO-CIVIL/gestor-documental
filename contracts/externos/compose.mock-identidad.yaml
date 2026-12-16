@@ -1,0 +1,23 @@
+name: documental-mock-identidad
+
+services:
+  identidad-mock:
+    image: stoplight/prism:5.15.0
+    init: true
+    command:
+      ['mock', '--host', '0.0.0.0', '--multiprocess=false', '--errors', '/contrato/identidad.yaml']
+    ports:
+      - '127.0.0.1:4010:4010'
+    volumes:
+      - ./identidad.yaml:/contrato/identidad.yaml:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4010/healthz").then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15

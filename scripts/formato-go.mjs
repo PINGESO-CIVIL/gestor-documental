@@ -9,7 +9,7 @@ if (formato.status !== 0 || formato.stdout.trim()) {
 const vet = spawnSync('go', ['vet', './...'], {
   cwd,
   stdio: 'inherit',
-  env: { ...process.env, GOTOOLCHAIN: 'go1.26.11' },
+  env: { ...process.env, GOTOOLCHAIN: 'go1.26.12' },
 })
 if (vet.error) throw vet.error
 process.exit(vet.status ?? 1)

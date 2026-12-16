@@ -4,7 +4,7 @@ const raiz = new URL('../', import.meta.url)
 const r = spawnSync('go', ['run', './cmd/api', 'spec'], {
   cwd: new URL('apps/api/', raiz),
   encoding: 'utf8',
-  env: { ...process.env, GOTOOLCHAIN: 'go1.26.11' },
+  env: { ...process.env, GOTOOLCHAIN: 'go1.26.12' },
 })
 if (r.status !== 0) throw Error(r.stderr)
 mkdirSync(new URL('contracts/', raiz), { recursive: true })

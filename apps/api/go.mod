@@ -1,8 +1,6 @@
 module github.com/PINGESO-CIVIL/ms-gestor-documental/apps/api
 
-go 1.26.10
-
-toolchain go1.26.11
+go 1.26.12
 
 require (
 	github.com/MicahParks/keyfunc/v3 v3.9.2

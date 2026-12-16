@@ -10,7 +10,7 @@ if(!(Test-Path '.env')){
 if(!(Test-Path '.secrets/firma.key')){
  $env:SIGNING_KEY_FILE=(Join-Path (Get-Location) '.secrets/firma.key')
  Push-Location apps/api
- try{ $env:GOTOOLCHAIN='go1.26.11'; go run ./cmd/claves; if($LASTEXITCODE -ne 0){throw 'No se pudo generar la clave'} }finally{Pop-Location}
+ try{ $env:GOTOOLCHAIN='go1.26.12'; go run ./cmd/claves; if($LASTEXITCODE -ne 0){throw 'No se pudo generar la clave'} }finally{Pop-Location}
 }
 if($Calidad){docker compose -f compose.quality.yaml up -d; if($LASTEXITCODE -ne 0){throw 'Falló SonarQube'};Write-Host 'SonarQube: http://localhost:9000 (esperar estado UP)'}
 else{docker compose up -d --build --wait; if($LASTEXITCODE -ne 0){throw 'Falló Compose'};Write-Host 'Aplicación: http://localhost:5170 · API: http://localhost:5171/api/docs'}
