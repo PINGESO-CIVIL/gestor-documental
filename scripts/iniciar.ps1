@@ -7,7 +7,8 @@ if(!(Test-Path '.env')){
  $sonar=[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
  (Get-Content '.env.example' -Raw).Replace('replace-with-local-database-password',$db).Replace('replace-with-local-sonar-database-password',$sonar) | Set-Content -Encoding utf8NoBOM '.env'
 }
-if(!(Test-Path '.secrets/firma.key')){
+if(!(Test-Path '.secrets/firma.key') -or !(Test-Path '.secrets/cifrado.keys')){
+ $env:ENCRYPTION_KEYS_FILE=(Join-Path (Get-Location) '.secrets/cifrado.keys')
  $env:SIGNING_KEY_FILE=(Join-Path (Get-Location) '.secrets/firma.key')
  Push-Location apps/api
  try{ $env:GOTOOLCHAIN='go1.26.12'; go run ./cmd/claves; if($LASTEXITCODE -ne 0){throw 'No se pudo generar la clave'} }finally{Pop-Location}

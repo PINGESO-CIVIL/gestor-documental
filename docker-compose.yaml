@@ -55,8 +55,11 @@ services:
       AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-sesion}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5170}
       SIGNING_KEY_FILE: /run/keys/firma.key
+      ENCRYPTION_KEYS_FILE: /run/keys/cifrado.keys
       TZ: America/Santiago
-    volumes: ['./.secrets:/run/keys:ro']
+    volumes:
+      - ./.secrets/firma.key:/run/keys/firma.key:ro
+      - ./.secrets/cifrado.keys:/run/keys/cifrado.keys:ro
     ports: ['127.0.0.1:5171:8080']
     depends_on:
       migrate: { condition: service_completed_successfully }

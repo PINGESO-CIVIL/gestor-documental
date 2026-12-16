@@ -57,3 +57,33 @@ El host debe servir la API por el mismo origen y gestionar su sesión real. Para
 ## Auditoría
 
 Cada creación registra actor, acción, documento, timestamp y request_id en PostgreSQL. Los logs JSON de HTTP no contienen archivos, cookies ni tokens.
+
+## Reintentos de carga
+
+El consumidor genera una `Idempotency-Key` por operación de negocio (1 a 128 caracteres ASCII visibles sin espacios) y conserva la misma clave al reintentar. La cabecera es opcional para clientes anteriores. Enviar además el JWT del propietario y `X-Request-Id` para correlación.
+
+El primer POST exitoso devuelve 201. Repetir el mismo nombre normalizado y contenido con la misma clave y propietario devuelve 201 y el mismo ID, incluso después de un reinicio. Cambiar la solicitud devuelve 409. La restricción única en PostgreSQL evita dos escrituras concurrentes. El almacén conserva la huella de la clave durante la vida del documento. Una clave de otro propietario es independiente.
+
+Si se pierde la respuesta, el consumidor conserva su operación pendiente y reintenta con la misma clave antes de confirmar la referencia. Si ya recibió el ID y falla su escritura, debe reconciliar esa referencia sin repetir la carga con una clave distinta. La coordinación de este estado y la traza de tres servicios requieren al consumidor.
+
+## Sesión real de G6 en entorno aislado
+
+`compose.sesion-g6.yaml` utiliza las imágenes de API y migración de G6 fijadas por digest y dos bases temporales independientes. Requiere Docker Compose con soporte de `!override`, las imágenes locales y los archivos de claves creados en el inicio del README. La API de G6 corre en modo test. El script solo contacta con localhost y utiliza la cookie de un login real. No usa `permisos_extra`. Elegir una cuenta de prueba autorizada para consultar el catálogo de G6.
+
+```powershell
+. ./scripts/activar.ps1
+$env:G6_TEST_DB_PASSWORD = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+if (!(Test-Path .secrets/g6-test.pem)) {
+  $rsa = [Security.Cryptography.RSA]::Create(2048)
+  [IO.File]::WriteAllText((Join-Path $PWD '.secrets/g6-test.pem'), $rsa.ExportRSAPrivateKeyPem())
+  $rsa.Dispose()
+}
+docker compose -f compose.sesion-g6.yaml up -d --build --wait
+$env:G6_TEST_EMAIL = Read-Host 'Correo de prueba de G6'
+$env:G6_TEST_PASSWORD = Read-Host 'Contraseña de prueba de G6' -MaskInput
+node scripts/probar-sesion-g6.mjs
+Remove-Item Env:G6_TEST_PASSWORD
+docker compose -f compose.sesion-g6.yaml down
+```
+
+El reporte `.artifacts/sesion-g6.json` omite tokens y cookies. Salida 0 cuando el usuario puede listar y cargar, 2 cuando hay sesión válida pero falta autorización, 1 ante fallo de prueba. Solicitar a G6 los permisos ausentes y su asignación al rol acordado. Comprobar por separado el inicio con un usuario lector. El servicio local de desarrollo y el flujo con tokens de desarrollo de CI siguen disponibles para sus respectivas pruebas.

@@ -30,7 +30,8 @@ type Formulario struct {
 	Archivo huma.FormFile `form:"archivo" required:"true" contentType:"application/pdf,image/png,image/jpeg,text/plain"`
 }
 type EntradaCarga struct {
-	RawBody huma.MultipartFormFiles[Formulario]
+	Idempotencia string `header:"Idempotency-Key" maxLength:"128" pattern:"^[!-~]+$" doc:"Opcional. Repetir con el mismo usuario, nombre y contenido devuelve la carga original. Una petición diferente con la misma clave devuelve 409."`
+	RawBody      huma.MultipartFormFiles[Formulario]
 }
 type SalidaVerificacion struct {
 	Body struct {
@@ -54,6 +55,8 @@ func traducir(err error) error {
 		return huma.Error404NotFound("Documento no encontrado")
 	case errors.Is(err, service.ErrProhibido):
 		return huma.Error403Forbidden("Permiso insuficiente")
+	case errors.Is(err, service.ErrConflicto):
+		return huma.NewError(409, "La clave de idempotencia corresponde a otra carga")
 	case errors.Is(err, service.ErrEntrada):
 		return huma.Error422UnprocessableEntity("Archivo inválido; se admiten PDF, PNG, JPEG y texto")
 	case errors.Is(err, service.ErrGrande):
@@ -86,6 +89,7 @@ func Nueva(mux *http.ServeMux, s *service.Servicio, ambiente string, mocks bool,
 	ejemplo := service.Documento{ID: "11111111-1111-4111-8111-111111111111", Propietario: "22222222-2222-4222-8222-222222222222", Nombre: "ejemplo.txt", Tipo: "text/plain", Tamano: 7, Hash: "0000000000000000000000000000000000000000000000000000000000000000", Firma: "simulada", ClaveID: "simulada", CreadoEn: time.Date(2026, 11, 23, 0, 0, 0, 0, time.UTC), Contenido: []byte("ejemplo")}
 	carga := op("cargar-documento", "POST", "/api/v1/documentos", "Cargar y firmar documento", "documentos:operar")
 	carga.DefaultStatus = 201
+	carga.Errors = append(carga.Errors, 400, 409)
 	carga.Description = fmt.Sprintf(
 		"Envía un archivo no vacío en el campo `archivo` de `multipart/form-data`. "+
 			"El tamaño máximo del archivo es de %d MiB (%d bytes). Si se supera, la API responde 413. "+
@@ -112,7 +116,7 @@ func Nueva(mux *http.ServeMux, s *service.Servicio, ambiente string, mocks bool,
 			return &SalidaDocumento{Body: salida(ejemplo)}, nil
 		}
 		rid, _ := ctx.Value(peticionContexto).(string)
-		d, err := s.Cargar(ctx, identidad(ctx), f.Filename, b, rid)
+		d, err := s.Cargar(ctx, identidad(ctx), f.Filename, b, rid, in.Idempotencia)
 		if err != nil {
 			return nil, traducir(err)
 		}
@@ -136,26 +140,26 @@ func Nueva(mux *http.ServeMux, s *service.Servicio, ambiente string, mocks bool,
 			return ejemplo, nil
 		}
 		d, e := s.Obtener(ctx, identidad(ctx), id)
-		return d, traducir(e)
+		return d, e
 	}
 	huma.Register(a, op("consultar-documento", "GET", "/api/v1/documentos/{id}", "Consultar metadatos", "documentos:leer"), func(ctx context.Context, in *EntradaID) (*SalidaDocumento, error) {
 		d, e := obtener(ctx, in.ID)
-		return &SalidaDocumento{Body: salida(d)}, e
+		return &SalidaDocumento{Body: salida(d)}, traducir(e)
 	})
 	huma.Register(a, op("descargar-documento", "GET", "/api/v1/documentos/{id}/contenido", "Descargar original", "documentos:leer"), func(ctx context.Context, in *EntradaID) (*SalidaContenido, error) {
 		d, e := obtener(ctx, in.ID)
 		if e != nil {
-			return nil, e
+			return nil, traducir(e)
 		}
 		return &SalidaContenido{Tipo: d.Tipo, Disposicion: mime.FormatMediaType("attachment", map[string]string{"filename": d.Nombre}), Cache: "no-store", Body: d.Contenido}, nil
 	})
 	huma.Register(a, op("verificar-documento", "GET", "/api/v1/documentos/{id}/verificacion", "Verificar firma e integridad", "documentos:leer"), func(ctx context.Context, in *EntradaID) (*SalidaVerificacion, error) {
 		d, e := obtener(ctx, in.ID)
-		if e != nil {
-			return nil, e
+		if e != nil && !errors.Is(e, service.ErrIntegridad) {
+			return nil, traducir(e)
 		}
 		out := &SalidaVerificacion{}
-		out.Body.Valida = mocks || s.Verificar(d)
+		out.Body.Valida = e == nil
 		out.Body.Algoritmo = "Ed25519 + SHA-256 / documental:v1"
 		out.Body.ClaveID = d.ClaveID
 		return out, nil

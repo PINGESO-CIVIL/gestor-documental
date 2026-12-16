@@ -20,3 +20,8 @@
 - fallo auditoría: rollback completo
 - origen ajeno: 403
 - reinicio: firma y documento conservados
+- JWT, aislamiento y auditoría por solicitud: correctos
+- cifrado y rotación: originales recuperables
+- idempotencia concurrente y tras reinicio: una sola alta
+- migración y restauración con ambas claves: correctas
+- PostgreSQL caído: readiness 503 y proceso 200

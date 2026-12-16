@@ -1,0 +1,56 @@
+# Prueba aislada de login G6 + autorización G7, sin /api/dev/tokens.
+name: documental-sesion-g6
+services:
+  identidad-db:
+    image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+    environment:
+      POSTGRES_USER: identidad
+      POSTGRES_PASSWORD: ${G6_TEST_DB_PASSWORD:?Falta la clave temporal de G6}
+    tmpfs: ['/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U identidad']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  identidad-migrate:
+    image: ghcr.io/pingeso-civil/usuarios-roles-migrate@sha256:ef0093d27b0d5efcf16607ca264beaa1b3c378b2171f01eb4b7f0f42abf83c26
+    environment:
+      DATABASE_URL: &url postgres://identidad:${G6_TEST_DB_PASSWORD}@identidad-db:5432/identidad?sslmode=disable
+    depends_on:
+      identidad-db: { condition: service_healthy }
+  identidad:
+    image: ghcr.io/pingeso-civil/usuarios-roles-api@sha256:f24e75302482df60df87336678e4282fb5c61c29a73f6438b9000424d31229e6
+    environment:
+      API_ENV: test
+      API_PORT: '8080'
+      DATABASE_URL: *url
+      FRONTEND_URL: http://localhost:5170
+      JWT_EMISOR: pingeso-identidad
+      JWT_AUDIENCIA: pingeso
+      JWT_TTL: 15m
+      JWT_LLAVE_PRIVADA_ARCHIVO: /run/secrets/jwt
+      TZ: America/Santiago
+    volumes: ['./.secrets/g6-test.pem:/run/secrets/jwt:ro']
+    ports: ['127.0.0.1:15161:8080']
+    depends_on:
+      identidad-migrate: { condition: service_completed_successfully }
+  postgres:
+    extends: { file: docker-compose.yaml, service: postgres }
+    ports: !reset []
+    volumes: !reset []
+    tmpfs: ['/var/lib/postgresql/data']
+  migrate:
+    extends: { file: docker-compose.yaml, service: migrate }
+  backend:
+    extends: { file: docker-compose.yaml, service: backend }
+    ports: !override ['127.0.0.1:15171:8080']
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+      identidad: { condition: service_started }
+    restart: 'on-failure:5'
+    environment:
+      API_ENV: test
+      API_MOCKS: 'false'
+      AUTH_JWKS_URL: http://identidad:8080/.well-known/jwks.json
+      AUTH_ISSUER: pingeso-identidad
+      AUTH_AUDIENCE: pingeso

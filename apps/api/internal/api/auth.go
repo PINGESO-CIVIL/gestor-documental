@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -29,8 +30,31 @@ type Reclamaciones struct {
 	Rol      string   `json:"rol"`
 }
 
+// Una actualización de claves en segundo plano tiene correlación propia.
+// El JWKS es público y jamás recibe cookies ni credenciales del usuario.
+type transporteJWKS struct{ base http.RoundTripper }
+
+func (tr transporteJWKS) RoundTrip(r *http.Request) (*http.Response, error) {
+	id, _ := r.Context().Value(peticionContexto).(string)
+	if !correlacion.MatchString(id) {
+		id = service.UUID()
+	}
+	req := r.Clone(r.Context())
+	req.Header.Set("X-Request-Id", id)
+	req.Header.Del("Authorization")
+	req.Header.Del("Cookie")
+	inicio := time.Now()
+	respuesta, err := tr.base.RoundTrip(req)
+	estado := 0
+	if respuesta != nil {
+		estado = respuesta.StatusCode
+	}
+	slog.Info("http saliente", "servicio", "ms-gestor-documental", "servicio_destino", "identidad", "request_id", id, "metodo", r.Method, "ruta", r.URL.Path, "estado", estado, "duracion_ms", time.Since(inicio).Milliseconds())
+	return respuesta, err
+}
+
 func Autenticacion(ctx context.Context, c config.Config) (func(huma.API), error) {
-	jwks, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{c.JWKS}, keyfunc.Override{Client: &http.Client{Timeout: 5 * time.Second}, HTTPTimeout: 5 * time.Second, RateLimitWaitMax: 5 * time.Second})
+	jwks, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{c.JWKS}, keyfunc.Override{Client: &http.Client{Timeout: 5 * time.Second, Transport: transporteJWKS{base: http.DefaultTransport}}, HTTPTimeout: 5 * time.Second, RateLimitWaitMax: 5 * time.Second})
 	if err != nil {
 		return nil, err
 	}

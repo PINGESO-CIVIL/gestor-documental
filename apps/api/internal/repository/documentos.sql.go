@@ -26,26 +26,102 @@ func (q *Queries) AuditarCarga(ctx context.Context, arg AuditarCargaParams) erro
 	return err
 }
 
-const crearDocumento = `-- name: CrearDocumento :exec
-INSERT INTO documentos(id,propietario,nombre,tipo,tamano,contenido,hash,firma,clave_id,creado_en)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+const buscarReintento = `-- name: BuscarReintento :one
+SELECT id, propietario, nombre, tipo, tamano, contenido, hash, firma, clave_id, creado_en, cifrado_id, idempotencia FROM documentos WHERE propietario=$1 AND idempotencia=$2
+`
+
+type BuscarReintentoParams struct {
+	Propietario  pgtype.UUID
+	Idempotencia []byte
+}
+
+func (q *Queries) BuscarReintento(ctx context.Context, arg BuscarReintentoParams) (Documento, error) {
+	row := q.db.QueryRow(ctx, buscarReintento, arg.Propietario, arg.Idempotencia)
+	var i Documento
+	err := row.Scan(
+		&i.ID,
+		&i.Propietario,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Tamano,
+		&i.Contenido,
+		&i.Hash,
+		&i.Firma,
+		&i.ClaveID,
+		&i.CreadoEn,
+		&i.CifradoID,
+		&i.Idempotencia,
+	)
+	return i, err
+}
+
+const cifrarExistente = `-- name: CifrarExistente :exec
+UPDATE documentos SET cifrado_id=$2,contenido=$3 WHERE id=$1 AND cifrado_id=''
+`
+
+type CifrarExistenteParams struct {
+	ID        pgtype.UUID
+	CifradoID string
+	Contenido []byte
+}
+
+func (q *Queries) CifrarExistente(ctx context.Context, arg CifrarExistenteParams) error {
+	_, err := q.db.Exec(ctx, cifrarExistente, arg.ID, arg.CifradoID, arg.Contenido)
+	return err
+}
+
+const clavesEnUso = `-- name: ClavesEnUso :many
+SELECT DISTINCT cifrado_id,clave_id FROM documentos WHERE cifrado_id<>''
+`
+
+type ClavesEnUsoRow struct {
+	CifradoID string
+	ClaveID   string
+}
+
+func (q *Queries) ClavesEnUso(ctx context.Context) ([]ClavesEnUsoRow, error) {
+	rows, err := q.db.Query(ctx, clavesEnUso)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClavesEnUsoRow
+	for rows.Next() {
+		var i ClavesEnUsoRow
+		if err := rows.Scan(&i.CifradoID, &i.ClaveID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const crearDocumento = `-- name: CrearDocumento :execrows
+INSERT INTO documentos(id,propietario,nombre,tipo,tamano,contenido,hash,firma,clave_id,creado_en,cifrado_id,idempotencia)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+ON CONFLICT (propietario,idempotencia) DO NOTHING
 `
 
 type CrearDocumentoParams struct {
-	ID          pgtype.UUID
-	Propietario pgtype.UUID
-	Nombre      string
-	Tipo        string
-	Tamano      int64
-	Contenido   []byte
-	Hash        string
-	Firma       string
-	ClaveID     string
-	CreadoEn    pgtype.Timestamptz
+	ID           pgtype.UUID
+	Propietario  pgtype.UUID
+	Nombre       string
+	Tipo         string
+	Tamano       int64
+	Contenido    []byte
+	Hash         string
+	Firma        string
+	ClaveID      string
+	CreadoEn     pgtype.Timestamptz
+	CifradoID    string
+	Idempotencia []byte
 }
 
-func (q *Queries) CrearDocumento(ctx context.Context, arg CrearDocumentoParams) error {
-	_, err := q.db.Exec(ctx, crearDocumento,
+func (q *Queries) CrearDocumento(ctx context.Context, arg CrearDocumentoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, crearDocumento,
 		arg.ID,
 		arg.Propietario,
 		arg.Nombre,
@@ -56,8 +132,13 @@ func (q *Queries) CrearDocumento(ctx context.Context, arg CrearDocumentoParams) 
 		arg.Firma,
 		arg.ClaveID,
 		arg.CreadoEn,
+		arg.CifradoID,
+		arg.Idempotencia,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const listarDocumentos = `-- name: ListarDocumentos :many
@@ -114,7 +195,7 @@ func (q *Queries) ListarDocumentos(ctx context.Context, arg ListarDocumentosPara
 }
 
 const obtenerDocumento = `-- name: ObtenerDocumento :one
-SELECT id, propietario, nombre, tipo, tamano, contenido, hash, firma, clave_id, creado_en FROM documentos WHERE id=$1 AND propietario=$2
+SELECT id, propietario, nombre, tipo, tamano, contenido, hash, firma, clave_id, creado_en, cifrado_id, idempotencia FROM documentos WHERE id=$1 AND propietario=$2
 `
 
 type ObtenerDocumentoParams struct {
@@ -136,6 +217,32 @@ func (q *Queries) ObtenerDocumento(ctx context.Context, arg ObtenerDocumentoPara
 		&i.Firma,
 		&i.ClaveID,
 		&i.CreadoEn,
+		&i.CifradoID,
+		&i.Idempotencia,
+	)
+	return i, err
+}
+
+const pendienteCifrado = `-- name: PendienteCifrado :one
+SELECT id, propietario, nombre, tipo, tamano, contenido, hash, firma, clave_id, creado_en, cifrado_id, idempotencia FROM documentos WHERE cifrado_id='' ORDER BY id LIMIT 1 FOR UPDATE
+`
+
+func (q *Queries) PendienteCifrado(ctx context.Context) (Documento, error) {
+	row := q.db.QueryRow(ctx, pendienteCifrado)
+	var i Documento
+	err := row.Scan(
+		&i.ID,
+		&i.Propietario,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Tamano,
+		&i.Contenido,
+		&i.Hash,
+		&i.Firma,
+		&i.ClaveID,
+		&i.CreadoEn,
+		&i.CifradoID,
+		&i.Idempotencia,
 	)
 	return i, err
 }

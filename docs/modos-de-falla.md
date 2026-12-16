@@ -16,4 +16,17 @@
 | Datos sensibles en logs                            | Solo método, patrón de ruta, estado, duración e id de correlación | Inspección de logs E2E                                                   |
 | Cambio incompatible del contrato                   | codegen reproducible y oasdiff                                    | CI contra main y contra hito-1                                           |
 
+## Integración y almacenamiento cifrado
+
+| Falla                                 | Protección                                | Resultado y prueba                                                         |
+| ------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
+| Reintento concurrente o tras reinicio | Clave por propietario y restricción única | E2E de seis reintentos con un ID y una auditoría                           |
+| Reutilización con otro archivo        | Comparación del nombre normalizado y hash | 409 sin escrituras adicionales                                             |
+| Cifrado alterado                      | AES-GCM, SHA-256 y Ed25519                | E2E de verificación inválida y descarga 503                                |
+| Clave de cifrado anterior ausente     | Verificación de versiones al iniciar      | La copia E2E rechaza el arranque y se recupera con ambas claves            |
+| G6 rechaza permisos                   | Matriz de permisos del JWT validado       | 403 RFC 9457 en la prueba de sesión real sin permiso                       |
+| JWKS lento o caído                    | Timeout de 5 s y caché de claves válidas  | Comprobar readiness con PostgreSQL disponible y rechazo sin clave válida   |
+| JWKS fuera de contrato                | Validación de claves por Keyfunc          | Sin claves utilizables, impedir autenticación. Verificar en prueba aislada |
+| Consumidor pierde la respuesta        | Reconciliar mediante la clave original    | Recuperar el ID inicial. El cierre de negocio corresponde al consumidor    |
+
 La [guía de pruebas](demo.md#pruebas) muestra cómo verificar el filtro de propietario.
