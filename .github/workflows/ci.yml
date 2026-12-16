@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: [hito-3]
 permissions:
   contents: read
 concurrency:
@@ -152,6 +153,9 @@ jobs:
             gitleaks-repositorio.json
   imagen:
     needs: [calidad, seguridad]
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -205,3 +209,26 @@ jobs:
           path: |
             .artifacts/sbom-*.cdx.json
             .artifacts/commit-imagenes.txt
+      - name: Publicar API y migraciones en GHCR
+        if: github.event_name == 'push' && github.repository == 'PINGESO-CIVIL/gestor-documental' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/hito-3')
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_TOKEN
+          alias_tag=latest
+          if [[ "$GITHUB_REF" == refs/tags/hito-3 ]]; then
+            alias_tag=hito-3
+          fi
+          for tag in "$GITHUB_SHA" "$alias_tag"; do
+            for image in api migrate; do
+              ref="ghcr.io/pingeso-civil/gestor-documental-$image:$tag"
+              docker tag "$image:ci" "$ref"
+              docker push "$ref"
+              printf ' - `%s`\n' "$ref" >> "$GITHUB_STEP_SUMMARY"
+            done
+          done
