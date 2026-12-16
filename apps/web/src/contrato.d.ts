@@ -302,7 +302,10 @@ export interface operations {
     "cargar-documento": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Opcional. Repetir con el mismo usuario, nombre y contenido devuelve la carga original. Una petición diferente con la misma clave devuelve 409. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -322,6 +325,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Documento"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
                 };
             };
             /** @description Unauthorized */
@@ -344,6 +356,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

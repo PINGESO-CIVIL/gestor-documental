@@ -112,7 +112,15 @@ func ejecutar() error {
 		}
 		_, _ = w.Write([]byte(`{"estado":"listo"}`))
 	})
-	api.Nueva(mux, service.Nuevo(&store.Postgres{Pool: pool}, clave), c.Ambiente, c.Mocks, auth)
+	almacen, err := store.Nuevo(pool, os.Getenv("ENCRYPTION_KEYS_FILE"))
+	if err != nil {
+		return err
+	}
+	servicio := service.Nuevo(almacen, clave)
+	if err = almacen.Preparar(ctx, servicio); err != nil {
+		return err
+	}
+	api.Nueva(mux, servicio, c.Ambiente, c.Mocks, auth)
 	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: api.Observar(mux, version), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 * 1024}
 	go func() {
 		<-ctx.Done()

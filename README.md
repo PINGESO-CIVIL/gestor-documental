@@ -1,6 +1,6 @@
 # Gestor Documental · Grupo 7
 
-Microservicio de la base común LPS para cargar, consultar, descargar y verificar documentos. Guarda el original en PostgreSQL y firma sus metadatos y su hash con Ed25519. Acepta PDF, PNG, JPEG y texto de hasta 20 MiB.
+Microservicio de la base común LPS para cargar, consultar, descargar y verificar documentos. Cifra el contenido con AES-256-GCM en PostgreSQL y firma sus metadatos y su hash con Ed25519. Acepta PDF, PNG, JPEG y texto de hasta 20 MiB.
 
 ## Inicio local en Windows
 
@@ -20,7 +20,7 @@ pnpm exec lefthook install
 
 Selecciona `operador` y carga [el archivo de ejemplo](ejemplos/documento.txt). Puedes abrir Swagger desde el mismo puerto para usar esa sesión.
 
-El inicio local crea `.env` y `.secrets/firma.key` si faltan. Conserva la clave junto con la base para poder verificar los documentos existentes. Usa `docker compose stop` para detener el entorno y conservar sus volúmenes.
+El inicio local crea `.env`, `.secrets/firma.key` y `.secrets/cifrado.keys` cuando faltan. Antes de actualizar una base con datos, respalda la base y sus claves por canales separados. Si perdiste una clave, restaura la original antes de iniciar. Lee la [guía de migración y rotación](docs/arquitectura.md#cifrado-y-recuperación). Usa `docker compose stop` para detener el entorno y conservar sus volúmenes.
 
 ## Documentación
 
