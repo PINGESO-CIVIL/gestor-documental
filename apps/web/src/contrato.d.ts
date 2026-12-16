@@ -14,7 +14,10 @@ export interface paths {
         /** Listar documentos propios */
         get: operations["listar-documentos"];
         put?: never;
-        /** Cargar y firmar documento */
+        /**
+         * Cargar y firmar documento
+         * @description Envía un archivo no vacío en el campo `archivo` de `multipart/form-data`. El tamaño máximo del archivo es de 20 MiB (20971520 bytes). Si se supera, la API responde 413. El nombre se recorta en los extremos y debe tener entre 1 y 200 caracteres. No admite rutas, barras invertidas, caracteres de control ni los nombres `.` y `..`. Se admiten PDF, PNG, JPEG y texto plano. La API comprueba el tipo a partir del contenido. Un archivo vacío, un nombre inválido o un tipo no admitido devuelve 422.
+         */
         post: operations["cargar-documento"];
         delete?: never;
         options?: never;

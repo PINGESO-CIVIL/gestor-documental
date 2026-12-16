@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/PINGESO-CIVIL/ms-gestor-documental/apps/api/internal/service"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -85,6 +86,15 @@ func Nueva(mux *http.ServeMux, s *service.Servicio, ambiente string, mocks bool,
 	ejemplo := service.Documento{ID: "11111111-1111-4111-8111-111111111111", Propietario: "22222222-2222-4222-8222-222222222222", Nombre: "ejemplo.txt", Tipo: "text/plain", Tamano: 7, Hash: "0000000000000000000000000000000000000000000000000000000000000000", Firma: "simulada", ClaveID: "simulada", CreadoEn: time.Date(2026, 11, 23, 0, 0, 0, 0, time.UTC), Contenido: []byte("ejemplo")}
 	carga := op("cargar-documento", "POST", "/api/v1/documentos", "Cargar y firmar documento", "documentos:operar")
 	carga.DefaultStatus = 201
+	carga.Description = fmt.Sprintf(
+		"Envía un archivo no vacío en el campo `archivo` de `multipart/form-data`. "+
+			"El tamaño máximo del archivo es de %d MiB (%d bytes). Si se supera, la API responde 413. "+
+			"El nombre se recorta en los extremos y debe tener entre 1 y 200 caracteres. "+
+			"No admite rutas, barras invertidas, caracteres de control ni los nombres `.` y `..`. "+
+			"Se admiten PDF, PNG, JPEG y texto plano. La API comprueba el tipo a partir del contenido. "+
+			"Un archivo vacío, un nombre inválido o un tipo no admitido devuelve 422.",
+		service.MaxArchivo/(1024*1024), service.MaxArchivo,
+	)
 	huma.Register(a, carga, func(ctx context.Context, in *EntradaCarga) (*SalidaDocumento, error) {
 		if in.RawBody.Form != nil {
 			defer func() { _ = in.RawBody.Form.RemoveAll() }()
