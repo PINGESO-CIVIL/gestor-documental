@@ -246,6 +246,15 @@ paths:
     post:
       description: Envía un archivo no vacío en el campo `archivo` de `multipart/form-data`. El tamaño máximo del archivo es de 20 MiB (20971520 bytes). Si se supera, la API responde 413. El nombre se recorta en los extremos y debe tener entre 1 y 200 caracteres. No admite rutas, barras invertidas, caracteres de control ni los nombres `.` y `..`. Se admiten PDF, PNG, JPEG y texto plano. La API comprueba el tipo a partir del contenido. Un archivo vacío, un nombre inválido o un tipo no admitido devuelve 422.
       operationId: cargar-documento
+      parameters:
+        - description: Opcional. Repetir con el mismo usuario, nombre y contenido devuelve la carga original. Una petición diferente con la misma clave devuelve 409.
+          in: header
+          name: Idempotency-Key
+          schema:
+            description: Opcional. Repetir con el mismo usuario, nombre y contenido devuelve la carga original. Una petición diferente con la misma clave devuelve 409.
+            maxLength: 128
+            pattern: ^[!-~]+$
+            type: string
       requestBody:
         content:
           multipart/form-data:
@@ -269,6 +278,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Documento"
           description: Created
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Bad Request
         "401":
           content:
             application/problem+json:
@@ -287,6 +302,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
         "413":
           content:
             application/problem+json:

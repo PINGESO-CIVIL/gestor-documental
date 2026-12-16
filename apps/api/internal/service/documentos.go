@@ -21,6 +21,8 @@ const MaxArchivo = 20 * 1024 * 1024
 var ErrNoEncontrado = errors.New("documento no encontrado")
 var ErrProhibido = errors.New("permiso insuficiente")
 var ErrEntrada = errors.New("archivo inválido")
+var ErrIntegridad = errors.New("documento alterado")
+var ErrConflicto = errors.New("clave de idempotencia reutilizada")
 var ErrGrande = errors.New("archivo demasiado grande")
 
 type Documento struct {
@@ -41,7 +43,7 @@ type Identidad struct {
 	Permisos []string
 }
 type Almacen interface {
-	Crear(context.Context, Documento, string) error
+	Crear(context.Context, Documento, string, []byte) (Documento, error)
 	Obtener(context.Context, string, string) (Documento, error)
 	Listar(context.Context, string, int32, int32) ([]Documento, error)
 }
@@ -75,7 +77,7 @@ func UUID() string {
 func mensaje(d Documento) []byte {
 	return []byte("documental:v1\n" + d.ID + "\n" + d.Propietario + "\n" + d.Nombre + "\n" + d.Tipo + "\n" + fmt.Sprint(d.Tamano) + "\n" + d.Hash)
 }
-func (s *Servicio) Cargar(ctx context.Context, i Identidad, nombre string, contenido []byte, requestID string) (Documento, error) {
+func (s *Servicio) Cargar(ctx context.Context, i Identidad, nombre string, contenido []byte, requestID, claveReintento string) (Documento, error) {
 	if !i.Permite("documentos:operar") {
 		return Documento{}, ErrProhibido
 	}
@@ -93,18 +95,36 @@ func (s *Servicio) Cargar(ctx context.Context, i Identidad, nombre string, conte
 		return Documento{}, ErrEntrada
 	}
 	hash := sha256.Sum256(contenido)
-	d := Documento{ID: UUID(), Propietario: i.ID, Nombre: nombre, Tipo: tipo, Tamano: int64(len(contenido)), Hash: hex.EncodeToString(hash[:]), ClaveID: s.claveID, CreadoEn: time.Now().UTC(), Contenido: contenido}
+	d := Documento{ID: UUID(), Propietario: i.ID, Nombre: nombre, Tipo: tipo, Tamano: int64(len(contenido)), Hash: hex.EncodeToString(hash[:]), ClaveID: s.claveID, CreadoEn: time.Now().UTC().Truncate(time.Microsecond), Contenido: contenido}
 	d.Firma = base64.StdEncoding.EncodeToString(ed25519.Sign(s.privada, mensaje(d)))
-	if err := s.almacen.Crear(ctx, d, requestID); err != nil {
+	var idem []byte
+	if claveReintento != "" {
+		huella := sha256.Sum256([]byte(claveReintento))
+		idem = huella[:]
+	}
+	guardado, err := s.almacen.Crear(ctx, d, requestID, idem)
+	if err != nil {
 		return Documento{}, err
 	}
-	return d, nil
+	if guardado.ID != d.ID {
+		if !s.Verificar(guardado) {
+			return Documento{}, ErrIntegridad
+		}
+		if guardado.Hash != d.Hash || guardado.Nombre != d.Nombre || guardado.Tipo != d.Tipo {
+			return Documento{}, ErrConflicto
+		}
+	}
+	return guardado, nil
 }
 func (s *Servicio) Obtener(ctx context.Context, i Identidad, id string) (Documento, error) {
 	if !i.Permite("documentos:leer") {
 		return Documento{}, ErrProhibido
 	}
-	return s.almacen.Obtener(ctx, id, i.ID)
+	d, err := s.almacen.Obtener(ctx, id, i.ID)
+	if err == nil && !s.Verificar(d) {
+		return Documento{}, ErrIntegridad
+	}
+	return d, err
 }
 func (s *Servicio) Listar(ctx context.Context, i Identidad, limite, offset int32) ([]Documento, error) {
 	if !i.Permite("documentos:leer") {

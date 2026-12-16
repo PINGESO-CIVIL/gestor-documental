@@ -18,14 +18,16 @@ type Auditorium struct {
 }
 
 type Documento struct {
-	ID          pgtype.UUID
-	Propietario pgtype.UUID
-	Nombre      string
-	Tipo        string
-	Tamano      int64
-	Contenido   []byte
-	Hash        string
-	Firma       string
-	ClaveID     string
-	CreadoEn    pgtype.Timestamptz
+	ID           pgtype.UUID
+	Propietario  pgtype.UUID
+	Nombre       string
+	Tipo         string
+	Tamano       int64
+	Contenido    []byte
+	Hash         string
+	Firma        string
+	ClaveID      string
+	CreadoEn     pgtype.Timestamptz
+	CifradoID    string
+	Idempotencia []byte
 }
