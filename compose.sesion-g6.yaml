@@ -13,13 +13,13 @@ services:
       timeout: 3s
       retries: 30
   identidad-migrate:
-    image: ghcr.io/pingeso-civil/usuarios-roles-migrate@sha256:ef0093d27b0d5efcf16607ca264beaa1b3c378b2171f01eb4b7f0f42abf83c26
+    image: ghcr.io/pingeso-civil/usuarios-roles-migrate@sha256:fb1239d96d27a15bda4c9ccb13ade0a356d52e68ee0afe1373102842373fde61
     environment:
       DATABASE_URL: &url postgres://identidad:${G6_TEST_DB_PASSWORD}@identidad-db:5432/identidad?sslmode=disable
     depends_on:
       identidad-db: { condition: service_healthy }
   identidad:
-    image: ghcr.io/pingeso-civil/usuarios-roles-api@sha256:f24e75302482df60df87336678e4282fb5c61c29a73f6438b9000424d31229e6
+    image: ghcr.io/pingeso-civil/usuarios-roles-api@sha256:579c937f90854de09d955eb95f90cbfba8950f65cccf660ebfd39218cf9ec694
     environment:
       API_ENV: test
       API_PORT: '8080'
